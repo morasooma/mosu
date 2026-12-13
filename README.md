@@ -23,11 +23,19 @@ uses public ppy resource packages. Each dependency retains its own licence.
 The bundled Font Awesome 5 icons are by Fonticons, Inc.; see the
 [Font Awesome licence](https://fontawesome.com/license/free).
 
+## Contributing
+
+Help is welcome from anyone, including contributions made with AI assistance.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to report bugs or send a patch.
+
 ## Licence and trademarks
 
-The code inherited from osu! is available under the MIT licence in
-[LICENCE](LICENCE). The resource submodule has its own licences and notices.
+This is a public source snapshot, not an MIT release of the entire client.
+See the [licensing notice](LICENSE) for how original Morasooma material and
+third-party work are treated. Code inherited from osu! retains its
+[MIT licence](Licenses/ppy-osu-MIT.txt). The resource submodule has its own
+licences and notices.
 
-This project is not an official ppy product. The MIT licence for the code does
-not grant rights to use the osu! or ppy trademarks outside the terms allowed by
-their owners.
+This project is not an official ppy product. The MIT licence for the inherited
+code does not grant rights to use the osu! or ppy trademarks outside the terms
+allowed by their owners.

@@ -1,0 +1,17 @@
+Mosu client public source snapshot — licensing notice
+
+There is no blanket MIT licence for this repository. The files and portions
+of files in this snapshot are governed by the terms that apply to them:
+
+- Code inherited from ppy/osu retains its MIT licence. See
+  Licenses/ppy-osu-MIT.txt for the copyright and permission notice.
+- Other third-party materials and separately licensed components retain their
+  own notices and terms, including those in the resource submodule.
+- Original Morasooma material is not offered under MIT merely because it
+  appears in this snapshot. Except where separately licensed or permitted by
+  applicable law, rights in that material are reserved by its respective
+  rights holders. Public access to the snapshot does not grant a general
+  licence to reuse or redistribute that material.
+
+This notice does not revoke or restrict any licence already granted, or the
+permissions granted by the licences for upstream and third-party material.
