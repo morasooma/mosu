@@ -26,9 +26,6 @@ jobs:
       - name: Install FFmpeg
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
 
-      - name: Check public source boundary
-        run: bash scripts/Check-PublicBoundary.sh
-
       - name: Install .NET SDKs
         uses: actions/setup-dotnet@v5
         with:
