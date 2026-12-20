@@ -60,6 +60,12 @@ namespace osu.Game.Online.Legacy
                 return false;
             }
 
+            if (ServerProfileManager.TryGetForbiddenServer(profile, out string serverName))
+            {
+                error = $"Connections to {serverName} are not supported.";
+                return false;
+            }
+
             if (string.IsNullOrWhiteSpace(profile.ApiUrl) || string.IsNullOrWhiteSpace(profile.BanchoUrl))
             {
                 error = "Both the stable web URL and Bancho URL must be configured.";

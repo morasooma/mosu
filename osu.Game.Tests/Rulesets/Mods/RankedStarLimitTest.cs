@@ -70,7 +70,6 @@ namespace osu.Game.Tests.Rulesets.Mods
         [TestCase("https://proxy2.morasooma.net", false)]
         [TestCase("http://127.0.0.1:18082", false)]
         [TestCase("https://osu.ppy.sh", true)]
-        [TestCase("https://lazer-api.shikkesora.com", true)]
         [TestCase("https://another-server.example", true)]
         [TestCase("https://morasooma.net.example", true)]
         [TestCase("https://morasooma.net@another-server.example", true)]

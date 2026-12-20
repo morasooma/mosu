@@ -111,6 +111,9 @@ namespace osu.Game.Online
 
         protected override string GetLookupUrl(string url)
         {
+            if (ServerProfileManager.IsForbiddenServerUrl(url))
+                return string.Empty;
+
             string? customApiUrl = configManager?.Get<string>(OsuSetting.CustomApiUrl);
             if (!string.IsNullOrWhiteSpace(customApiUrl))
                 return url;

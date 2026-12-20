@@ -46,7 +46,7 @@ namespace osu.Game.Overlays.CustomTheme
             string resolved = string.IsNullOrWhiteSpace(config.Get<string>(OsuSetting.CustomApiUrl))
                 ? TrustedDomainOnlineStore.ResolveLookupUrl(url) : url;
             if (!Uri.TryCreate(resolved, UriKind.Absolute, out var uri) || uri.UserInfo.Length != 0
-                || uri.Scheme is not ("http" or "https"))
+                || uri.Scheme is not ("http" or "https") || ServerProfileManager.IsForbiddenServerUrl(resolved))
                 throw new InvalidDataException("Unavailable profile image.");
 
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);

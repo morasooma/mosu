@@ -134,7 +134,6 @@ namespace osu.Game.Rulesets.Osu.Tests.Mods
         [TestCase("https://proxy2.morasooma.net", true)]
         [TestCase("http://127.0.0.1:18082", true)]
         [TestCase("https://osu.ppy.sh", false)]
-        [TestCase("https://lazer-api.shikkesora.com", false)]
         [TestCase("https://other.example", false)]
         public void TestServerSelectsMovementPolicy(string apiUrl, bool smooth)
         {
@@ -153,7 +152,7 @@ namespace osu.Game.Rulesets.Osu.Tests.Mods
         }
 
         [TestCase("https://osu.ppy.sh")]
-        [TestCase("https://lazer-api.shikkesora.com")]
+        [TestCase("https://other.example")]
         public void TestOtherServersMatchOriginalLazerAlgorithm(string apiUrl)
         {
             MosuServerEnvironment.ActiveApiUrl = apiUrl;

@@ -466,7 +466,6 @@ namespace osu.Game.Overlays.Mods
             foreach (var modState in AllAvailableMods)
                  modState.ValidForSelection.Value = modState.Mod.Type != ModType.System
                                                     && (modState.Mod.HasImplementation || modState.Mod.Type == ModType.Mosu)
-                                                    && (Online.MosuServerEnvironment.IsToriiServer || modState.Mod is not IToriiServerMod)
                                                     && (!Online.MosuServerEnvironment.UsesStableProtocol || Online.Legacy.StableModCompatibility.IsSupported(modState.Mod))
                                                    && IsValidMod.Invoke(modState.Mod);
         }

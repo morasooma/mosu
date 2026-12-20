@@ -149,7 +149,6 @@ namespace osu.Game
 
             Online.MosuServerEnvironment.ActiveApiUrl = Online.MosuServerEnvironment.ResolveProfileApiUrl(activeProfile.Id, activeProfile.ApiUrl);
             Online.MosuServerEnvironment.IsThirdPartyServer = activeProfile.Id != "default";
-            Online.MosuServerEnvironment.IsToriiServer = Online.MosuServerEnvironment.IsToriiServerUrl(activeProfile.ApiUrl);
             Online.MosuServerEnvironment.UsesStableProtocol = activeProfile.UseStableProtocol;
             Online.MosuServerEnvironment.SupportsSpecialRulesets = activeProfile.SupportsSpecialRulesets;
             Online.MosuServerEnvironment.ActiveVersion = Online.MosuServerEnvironment.IsThirdPartyServer ? activeProfile.ClientVersion : string.Empty;
@@ -1448,9 +1447,6 @@ namespace osu.Game
                     if (Online.MosuServerEnvironment.UsesStableProtocol)
                         available = available.SelectMany(ModUtils.FlattenMod).Where(Online.Legacy.StableModCompatibility.IsSupported);
 
-                    if (!Online.MosuServerEnvironment.IsToriiServer)
-                        available = available.Where(mod => mod is not IToriiServerMod);
-
                     dict[type] = available.ToList();
                 }
             }
@@ -1472,8 +1468,7 @@ namespace osu.Game
                 if (!Online.MosuServerEnvironment.UsesStableProtocol)
                     newMod?.CopyCommonSettingsFrom(mod);
                 return newMod;
-            }).Where(newMod => newMod != null
-                                 && (Online.MosuServerEnvironment.IsToriiServer || newMod is not IToriiServerMod)).ToList();
+            }).Where(newMod => newMod != null).ToList();
 
             if (!ModUtils.CheckValidForGameplay(convertedMods, out var invalid))
                 invalid.ForEach(newMod => convertedMods.Remove(newMod));

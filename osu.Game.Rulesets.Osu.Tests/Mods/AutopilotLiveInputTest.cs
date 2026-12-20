@@ -110,7 +110,7 @@ namespace osu.Game.Rulesets.Osu.Tests.Mods
 
         [TestCase(MosuServerEnvironment.PublicServerUrl, true)]
         [TestCase("https://osu.ppy.sh", false)]
-        [TestCase("https://lazer-api.shikkesora.com", false)]
+        [TestCase("https://other.example", false)]
         public void TestCursorInputPathMatchesServer(string apiUrl, bool virtualCursor)
         {
             createScene(1, apiUrl: apiUrl);

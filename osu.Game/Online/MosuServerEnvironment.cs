@@ -5,7 +5,6 @@ namespace osu.Game.Online
     public static class MosuServerEnvironment
     {
         public const string PublicServerUrl = @"https://morasooma.net";
-        public const string ToriiServerUrl = @"https://lazer-api.shikkesora.com";
 
 #if DEBUG
         public const string ServerUrl = @"http://127.0.0.1:18082";
@@ -51,7 +50,6 @@ namespace osu.Game.Online
         }
 
         public static bool IsThirdPartyServer { get; set; }
-        public static bool IsToriiServer { get; set; }
         public static bool UsesStableProtocol { get; set; }
         public static bool SupportsSpecialRulesets { get; set; } = false;
 
@@ -69,18 +67,5 @@ namespace osu.Game.Online
         public static string ActiveVersion { get; set; } = string.Empty;
         public static string ActiveVersionHash { get; set; } = string.Empty;
         public static bool DisableBeatmapStatusOverwrite { get; set; }
-
-        public static bool IsToriiServerUrl(string? url)
-        {
-            if (string.IsNullOrWhiteSpace(url))
-                return false;
-
-            string candidate = url.Trim();
-
-            if (!Uri.TryCreate(candidate, UriKind.Absolute, out Uri? uri))
-                Uri.TryCreate($"https://{candidate.TrimStart('/')}", UriKind.Absolute, out uri);
-
-            return uri?.IdnHost.Equals("lazer-api.shikkesora.com", StringComparison.OrdinalIgnoreCase) == true;
-        }
     }
 }

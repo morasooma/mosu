@@ -4,7 +4,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using osu.Framework.Allocation;
-using osu.Framework.Bindables;
 using osu.Framework.Input.Events;
 using osu.Game.Configuration;
 using osu.Game.Input.Bindings;
@@ -18,8 +17,6 @@ namespace osu.Game.Overlays.Mods
     public partial class UserModSelectOverlay : ModSelectOverlay
     {
         private ModSpeedHotkeyHandler modSpeedHotkeyHandler = null!;
-        private ModSettingChangeTracker? modSettingChangeTracker;
-        private readonly BindableInt ratePitchSettingVersion = new BindableInt();
 
         public UserModSelectOverlay(OverlayColourScheme colourScheme = OverlayColourScheme.Green)
             : base(colourScheme, ThemeSurfaceContext.ModSelect)
@@ -32,26 +29,7 @@ namespace osu.Game.Overlays.Mods
             Add(modSpeedHotkeyHandler = new ModSpeedHotkeyHandler());
         }
 
-        protected override ModColumn CreateModColumn(ModType modType) => new UserModColumn(modType, false, ratePitchSettingVersion);
-
-        protected override void LoadComplete()
-        {
-            base.LoadComplete();
-            SelectedMods.BindValueChanged(onSelectedModsChanged, true);
-        }
-
-        private void onSelectedModsChanged(ValueChangedEvent<IReadOnlyList<Mod>> mods)
-        {
-            modSettingChangeTracker?.Dispose();
-            modSettingChangeTracker = new ModSettingChangeTracker(mods.NewValue);
-            modSettingChangeTracker.SettingChanged += _ =>
-            {
-                ratePitchSettingVersion.Value++;
-                removePitchAdjustIfRatePitchIsOn();
-            };
-
-            removePitchAdjustIfRatePitchIsOn();
-        }
+        protected override ModColumn CreateModColumn(ModType modType) => new UserModColumn(modType);
 
         protected override IReadOnlyList<Mod> ComputeNewModsFromSelection(IReadOnlyList<Mod> oldSelection, IReadOnlyList<Mod> newSelection)
         {
@@ -71,36 +49,8 @@ namespace osu.Game.Overlays.Mods
                 modsAfterRemoval = modsAfterRemoval.Append(addedMod).ToList();
             }
 
-            var finalMods = modsAfterRemoval.ToList();
-
-            if (finalMods.Any(isRatePitchAdjusting))
-                finalMods.RemoveAll(mod => mod is ModPitchAdjust);
-
-            return finalMods;
+            return modsAfterRemoval.ToList();
         }
-
-        private void removePitchAdjustIfRatePitchIsOn()
-        {
-            Mod? ratePitchMod = SelectedMods.Value.FirstOrDefault(isRatePitchAdjusting);
-
-            if (!SelectedMods.Value.Any(mod => mod is ModPitchAdjust) || ratePitchMod == null)
-                return;
-
-            foreach (var modState in AllAvailableMods.Where(state => state.Mod.GetType() == ratePitchMod.GetType()))
-                modState.PendingConfiguration = true;
-
-            SelectedMods.Value = SelectedMods.Value.Where(mod => mod is not ModPitchAdjust).ToArray();
-        }
-
-        private static bool isDynamicallyIncompatible(Mod mod, IReadOnlyList<Mod> selectedMods) =>
-            mod is ModPitchAdjust && selectedMods.Any(isRatePitchAdjusting);
-
-        private static bool isRatePitchAdjusting(Mod mod) => mod switch
-        {
-            ModDoubleTime doubleTime => doubleTime.AdjustPitch.Value,
-            ModHalfTime halfTime => halfTime.AdjustPitch.Value,
-            _ => false,
-        };
 
         public override bool OnPressed(KeyBindingPressEvent<GlobalAction> e)
         {
@@ -122,41 +72,12 @@ namespace osu.Game.Overlays.Mods
 
         private partial class UserModColumn : ModColumn
         {
-            private readonly BindableInt ratePitchSettingVersion;
-
-            public UserModColumn(ModType modType, bool allowIncompatibleSelection, BindableInt ratePitchSettingVersion)
-                : base(modType, allowIncompatibleSelection)
+            public UserModColumn(ModType modType)
+                : base(modType, false)
             {
-                this.ratePitchSettingVersion = ratePitchSettingVersion;
             }
 
-            protected override ModPanel CreateModPanel(ModState modState) => new UserIncompatibilityDisplayingModPanel(modState, ratePitchSettingVersion);
-        }
-
-        private partial class UserIncompatibilityDisplayingModPanel : IncompatibilityDisplayingModPanel
-        {
-            private readonly BindableInt ratePitchSettingVersion;
-
-            public UserIncompatibilityDisplayingModPanel(ModState modState, BindableInt ratePitchSettingVersion)
-                : base(modState)
-            {
-                this.ratePitchSettingVersion = ratePitchSettingVersion;
-            }
-
-            protected override void LoadComplete()
-            {
-                base.LoadComplete();
-                ratePitchSettingVersion.BindValueChanged(_ => UpdateIncompatibility());
-            }
-
-            protected override bool IsIncompatibleWithSelected(IReadOnlyList<Mod> selectedMods) =>
-                base.IsIncompatibleWithSelected(selectedMods) || isDynamicallyIncompatible(Mod, selectedMods);
-        }
-
-        protected override void Dispose(bool isDisposing)
-        {
-            base.Dispose(isDisposing);
-            modSettingChangeTracker?.Dispose();
+            protected override ModPanel CreateModPanel(ModState modState) => new IncompatibilityDisplayingModPanel(modState);
         }
     }
 }

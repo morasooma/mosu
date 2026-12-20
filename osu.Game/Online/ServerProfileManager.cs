@@ -23,6 +23,8 @@ namespace osu.Game.Online
             ("osuokayu.pw", "osuokayu.pw"),
             ("osudesu.su", "osudesu.su"),
             ("mellowosu.ru", "mellowosu.ru"),
+            ("shikkesora.com", "Torii"),
+            ("toriinova.com", "Torii"),
         };
 
         private Storage? storage;
@@ -59,10 +61,12 @@ namespace osu.Game.Online
             var activeId = config?.Get<string>(OsuSetting.ForkActiveProfileId) ?? "default";
             ActiveProfile = Profiles.FirstOrDefault(p => p.Id == activeId) ?? Profiles.First(p => p.Id == "default");
 
-            if (ActiveProfile.Id != activeId && config != null)
+            if (config != null && (ActiveProfile.Id != activeId || IsForbiddenServerUrl(config.Get<string>(OsuSetting.CustomApiUrl))))
             {
                 config.SetValue(OsuSetting.ForkActiveProfileId, ActiveProfile.Id);
-                config.SetValue(OsuSetting.CustomApiUrl, string.Empty);
+                config.SetValue(OsuSetting.CustomApiUrl, ActiveProfile.Id == "default" ? string.Empty : ActiveProfile.ApiUrl);
+                config.SetValue(OsuSetting.Username, ActiveProfile.Username ?? string.Empty);
+                config.SetValue(OsuSetting.Token, ActiveProfile.Token ?? string.Empty);
                 config.Save();
             }
 
@@ -142,6 +146,14 @@ namespace osu.Game.Online
                 defaultMosu.ClientId = "Protected";
                 defaultMosu.ClientSecret = "Protected";
                 defaultMosu.SupportsSpecialRulesets = true;
+            }
+
+            if (TryGetForbiddenServer(defaultMosu, out _))
+            {
+                // The built-in profile uses fixed endpoints, not values from the profile file.
+                defaultMosu.ApiUrl = defaultMosu.WebsiteUrl = defaultMosu.BanchoUrl = string.Empty;
+                defaultMosu.UseStableProtocol = false;
+                removedForbiddenProfiles = true;
             }
 
             foreach (var profile in Profiles.Where(p => p.UseStableProtocol))
@@ -236,6 +248,8 @@ namespace osu.Game.Online
             serverName = string.Empty;
             return false;
         }
+
+        internal static bool IsForbiddenServerUrl(string? url) => tryGetForbiddenServer(url, out _);
 
         private static bool tryGetForbiddenServer(string? url, out string serverName)
         {
