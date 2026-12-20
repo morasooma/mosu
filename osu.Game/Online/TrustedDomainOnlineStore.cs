@@ -20,6 +20,9 @@ namespace osu.Game.Online
         {
             "ppy.sh",
             "morasooma.net",
+            "somtum.fun",
+            "blueskychan.dev",
+            "freedomdive.dev",
         };
 
         private static readonly string[] trustedHosts = new[]

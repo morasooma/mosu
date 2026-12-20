@@ -1106,6 +1106,35 @@ namespace osu.Game.Rulesets.Osu.Tests
                 (sampledAssistPointPosition?.X ?? float.NaN) - sampledTargetPosition.X, () => Is.GreaterThan(3f));
         }
 
+        [Test]
+        public void TestThirdPartyServerDisablesForkAimAssistAndRelax()
+        {
+            Vector2 target = Vector2.Zero;
+            Vector2 stoppedPosition = Vector2.Zero;
+            configureAimAssist(strength: 0.92, fovRadius: 185, intentThreshold: -0.35, antiJitterMs: 0);
+            AddStep("enable third-party server mode and fork relax", () =>
+            {
+                osu.Game.Online.MosuServerEnvironment.IsThirdPartyServer = true;
+                config.SetValue(OsuSetting.ForkRelaxEnabled, true);
+            });
+            AddStep("approach and stop short of hitbox", () =>
+            {
+                target = hitCircle.ScreenSpaceDrawQuad.Centre;
+                hitCircle.HitObject.StartTime = aimAssistController.Time.Current + 120;
+                stoppedPosition = target + new Vector2(60, 0);
+                InputManager.MoveMouseTo(stoppedPosition);
+            });
+            AddWaitStep("advance frames", 5);
+            AddAssert("aim assist reports disabled", () => !aimAssistController.IsAimAssistEnabled && !aimAssistController.IsDrivingCursor);
+            AddAssert("cursor remains at raw stopped position", () =>
+                (osuInputManager.CurrentState.Mouse.Position - stoppedPosition).Length, () => Is.LessThan(1f));
+            AddStep("restore default server environment", () =>
+            {
+                osu.Game.Online.MosuServerEnvironment.IsThirdPartyServer = false;
+                config.SetValue(OsuSetting.ForkRelaxEnabled, false);
+            });
+        }
+
         private DrawableHitCircle createCircle(Vector2 position, double startTime)
         {
             var hitObject = new HitCircle

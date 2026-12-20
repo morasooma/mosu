@@ -27,5 +27,33 @@ namespace osu.Game.Screens.Play
             PlaylistItem = playlistItem;
         }
 
+        protected override APIRequest<APIScoreToken>? CreateTokenRequest()
+        {
+            if (Room.RoomID is not long roomId)
+                return null;
+
+            int beatmapId = Beatmap.Value.BeatmapInfo.OnlineID;
+
+            if (beatmapId <= 0)
+                return null;
+
+            if (Beatmap.Value.BeatmapInfo.Status == BeatmapOnlineStatus.LocallyModified)
+                return null;
+
+            int rulesetId = Ruleset.Value.IsSpecialRuleset()
+                ? Ruleset.Value.CreateNormalRuleset().OnlineID
+                : Ruleset.Value.OnlineID;
+
+            if (rulesetId < 0 || rulesetId > 3)
+                return null;
+
+            return new CreateRoomScoreRequest(roomId, PlaylistItem.ID, Beatmap.Value.BeatmapInfo, rulesetId, Game.VersionHash);
+        }
+
+        protected override APIRequest<MultiplayerScore> CreateSubmissionRequest(Score score, long token)
+        {
+            Debug.Assert(Room.RoomID != null);
+            return new SubmitRoomScoreRequest(score.ScoreInfo, token, Room.RoomID.Value, PlaylistItem.ID);
+        }
     }
 }

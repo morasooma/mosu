@@ -19,11 +19,18 @@ namespace osu.Game.Tests.Online
             {
                 var manager = new ServerProfileManager(storage);
 
-                Assert.That(manager.Profiles.Count, Is.EqualTo(1));
+                Assert.That(manager.Profiles.Count, Is.EqualTo(2));
                 Assert.That(manager.Profiles[0].Id, Is.EqualTo("default"));
                 Assert.That(manager.Profiles[0].Name, Is.EqualTo("Morasooma Server"));
                 Assert.That(manager.Profiles[0].IsDefault, Is.True);
                 Assert.That(manager.Profiles[0].SupportsSpecialRulesets, Is.True);
+
+                Assert.That(manager.Profiles[1].Id, Is.EqualTo(MosuServerEnvironment.SomtumProfileId));
+                Assert.That(manager.Profiles[1].Name, Is.EqualTo("Somtum (somtum.fun)"));
+                Assert.That(manager.Profiles[1].ApiUrl, Is.EqualTo(MosuServerEnvironment.SomtumServerUrl));
+                Assert.That(manager.Profiles[1].SupportsSpecialRulesets, Is.True);
+                Assert.That(manager.Profiles[1].UseStableProtocol, Is.False);
+                Assert.That(manager.Profiles[1].VersionHash, Is.Empty);
 
                 Assert.That(manager.ActiveProfile.Id, Is.EqualTo("default"));
             }
@@ -175,15 +182,18 @@ namespace osu.Game.Tests.Online
                 };
 
                 manager.AddProfile(newProfile);
-                Assert.That(manager.Profiles.Count, Is.EqualTo(2));
-                Assert.That(manager.Profiles[1].Name, Is.EqualTo("Custom Server"));
+                Assert.That(manager.Profiles.Count, Is.EqualTo(3));
+                Assert.That(manager.Profiles[2].Name, Is.EqualTo("Custom Server"));
 
                 manager.SelectProfile("custom-id");
                 Assert.That(manager.ActiveProfile.Id, Is.EqualTo("custom-id"));
 
                 manager.DeleteProfile("custom-id");
-                Assert.That(manager.Profiles.Count, Is.EqualTo(1));
+                Assert.That(manager.Profiles.Count, Is.EqualTo(2));
                 Assert.That(manager.ActiveProfile.Id, Is.EqualTo("default"));
+
+                manager.DeleteProfile(MosuServerEnvironment.SomtumProfileId);
+                Assert.That(manager.Profiles.Count, Is.EqualTo(2));
             }
         }
 
@@ -203,6 +213,52 @@ namespace osu.Game.Tests.Online
                 var manager2 = new ServerProfileManager(storage);
                 Assert.That(manager2.Profiles[0].ClientId, Is.EqualTo("Protected"));
                 Assert.That(manager2.Profiles[0].ClientSecret, Is.EqualTo("Protected"));
+            }
+        }
+
+        [Test]
+        public void TestSomtumEnvironmentRoutingAndThresholds()
+        {
+            string previousUrl = MosuServerEnvironment.ActiveApiUrl;
+            bool previousThirdParty = MosuServerEnvironment.IsThirdPartyServer;
+
+            try
+            {
+                MosuServerEnvironment.ActiveApiUrl = "https://osu.somtum.fun";
+                MosuServerEnvironment.IsThirdPartyServer = true;
+
+                Assert.Multiple(() =>
+                {
+                    Assert.That(MosuServerEnvironment.UsesSomtumServer, Is.True);
+                    Assert.That(MosuServerEnvironment.IsSomtumServerUrl("https://osu.blueskychan.dev"), Is.True);
+                    Assert.That(MosuServerEnvironment.ServerExclusiveIdThreshold, Is.EqualTo(10_000_000));
+                    Assert.That(osu.Game.Online.API.BeatmapApiProvider.SERVER_EXCLUSIVE_ID_THRESHOLD, Is.EqualTo(10_000_000));
+                    Assert.That(MosuServerEnvironment.ResolveCatalogueSource(osu.Game.Online.API.BeatmapCatalogueSource.Auto),
+                        Is.EqualTo(osu.Game.Online.API.BeatmapCatalogueSource.Server));
+                });
+
+                var profile = new ServerProfile
+                {
+                    Id = "somtum-dev",
+                    ApiUrl = "https://osu.blueskychan.dev",
+                    UseStableProtocol = true,
+                    VersionHash = "spoofed",
+                };
+                ServerProfileManager.EnsureSomtumDefaults(profile);
+
+                Assert.Multiple(() =>
+                {
+                    Assert.That(profile.UseStableProtocol, Is.False);
+                    Assert.That(profile.SupportsSpecialRulesets, Is.True);
+                    Assert.That(profile.VersionHash, Is.Empty);
+                    Assert.That(profile.ClientId, Is.EqualTo(MosuServerEnvironment.DefaultLazerOAuthClientId));
+                    Assert.That(profile.ClientSecret, Is.EqualTo(MosuServerEnvironment.DefaultLazerOAuthClientSecret));
+                });
+            }
+            finally
+            {
+                MosuServerEnvironment.ActiveApiUrl = previousUrl;
+                MosuServerEnvironment.IsThirdPartyServer = previousThirdParty;
             }
         }
     }

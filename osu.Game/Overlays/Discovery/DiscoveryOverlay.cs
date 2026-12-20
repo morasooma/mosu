@@ -749,7 +749,7 @@ namespace osu.Game.Overlays.Discovery
             {
                 // The automatic genre preference is only supported by the official API.
                 // BPM, stars, length, mode and category still apply to mirror results.
-                var genre = source() == BeatmapCatalogueSource.Official && workMode == DiscoveryWorkMode.Taste && query == range
+                var genre = source() is BeatmapCatalogueSource.Official or BeatmapCatalogueSource.Server && workMode == DiscoveryWorkMode.Taste && query == range
                     ? profile.Taste.Genre(queryBatch) : SearchGenre.Any;
                 string key = query + "|" + genre;
                 if (!exhaustedSearches.Contains(key)) yield return (query, genre, key);
@@ -969,7 +969,7 @@ namespace osu.Game.Overlays.Discovery
         }
 
         private IBindable<BeatmapCatalogueSource> catalogueSource = null!;
-        private BeatmapCatalogueSource source() => catalogueSource.Value;
+        private BeatmapCatalogueSource source() => Online.MosuServerEnvironment.ResolveCatalogueSource(catalogueSource.Value);
 
         private void switchView(bool saved)
         {

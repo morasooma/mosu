@@ -47,8 +47,10 @@ namespace osu.Game.Online.API
 
         public static void Resolve(APIBeatmapSet beatmapSet, EndpointConfiguration endpoints)
         {
+            bool isMosu = MosuServerEnvironment.IsMosuServerUrl(endpoints.APIUrl);
+
             // Legacy records can lack covers even though the archive contains a background.
-            string? fallback = beatmapSet.Beatmaps.Length > 0
+            string? fallback = isMosu && beatmapSet.Beatmaps.Length > 0
                 ? ResolveUrl($"/file/beatmaps/server/background/{beatmapSet.Beatmaps[0].OnlineID}", endpoints)
                 : null;
             beatmapSet.Covers = new BeatmapSetOnlineCovers
@@ -61,10 +63,17 @@ namespace osu.Game.Online.API
                 List = ResolveUrl(beatmapSet.Covers.List, endpoints) is { Length: > 0 } list ? list : fallback ?? string.Empty,
             };
 
-            // Server-exclusive previews are proxied by Mosu. This also avoids sending
-            // custom set IDs to b.ppy.sh, where no matching preview can exist.
-            beatmapSet.Preview =
-                $"{endpoints.APIUrl.TrimEnd('/')}/api/private/audio/beatmapset/{beatmapSet.OnlineID}";
+            if (isMosu)
+            {
+                // Server-exclusive previews are proxied by Mosu. This also avoids sending
+                // custom set IDs to b.ppy.sh, where no matching preview can exist.
+                beatmapSet.Preview =
+                    $"{endpoints.APIUrl.TrimEnd('/')}/api/private/audio/beatmapset/{beatmapSet.OnlineID}";
+            }
+            else if (!string.IsNullOrWhiteSpace(beatmapSet.Preview))
+            {
+                beatmapSet.Preview = ResolveUrl(beatmapSet.Preview, endpoints);
+            }
         }
 
         internal static string ResolveUrl(string? value, EndpointConfiguration endpoints)

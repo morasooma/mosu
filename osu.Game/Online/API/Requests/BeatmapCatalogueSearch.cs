@@ -40,8 +40,8 @@ namespace osu.Game.Online.API.Requests
 
         internal async Task<CataloguePage> SearchAsync(CatalogueQuery query, BeatmapCatalogueSource source, CancellationToken token)
         {
-            if (source == BeatmapCatalogueSource.Official)
-                throw new ArgumentException("Official search is not mirror traffic.", nameof(source));
+            if (source is BeatmapCatalogueSource.Official or BeatmapCatalogueSource.Server)
+                throw new ArgumentException("Server search is not mirror traffic.", nameof(source));
             var candidates = source == BeatmapCatalogueSource.Auto
                 ? new[] { BeatmapCatalogueSource.Nekoha, BeatmapCatalogueSource.Mirria, BeatmapCatalogueSource.OsuDirect, BeatmapCatalogueSource.Hinamizawa }
                 : new[] { source };
@@ -196,7 +196,7 @@ namespace osu.Game.Online.API.Requests
 
         internal static bool SupportsSort(BeatmapCatalogueSource source, SortCriteria sort) => source switch
         {
-            BeatmapCatalogueSource.Official => true,
+            BeatmapCatalogueSource.Official or BeatmapCatalogueSource.Server => true,
             BeatmapCatalogueSource.Mirria => sort == SortCriteria.Updated,
             BeatmapCatalogueSource.OsuDirect or BeatmapCatalogueSource.Hinamizawa => sort is SortCriteria.Title or SortCriteria.Artist
                 or SortCriteria.Difficulty or SortCriteria.Updated or SortCriteria.Ranked or SortCriteria.Favourites or SortCriteria.Plays,

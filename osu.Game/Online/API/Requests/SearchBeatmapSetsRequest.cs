@@ -44,28 +44,37 @@ namespace osu.Game.Online.API.Requests
         public SearchExplicit ExplicitContent { get; }
 
         public bool ServerExclusiveOnly =>
-            ruleset.OnlineID == 10 || Extra?.Contains(SearchExtra.ServerExclusive) == true;
+            !MosuServerEnvironment.IsThirdPartyServer && (ruleset.OnlineID == 10 || Extra?.Contains(SearchExtra.ServerExclusive) == true);
 
         [CanBeNull]
         public IReadOnlyCollection<ScoreRank> Ranks { get; }
 
         public BeatmapCatalogueSource CatalogueSource { get; init; } = BeatmapCatalogueSource.Official;
+        public BeatmapCatalogueSource EffectiveCatalogueSource => MosuServerEnvironment.ResolveCatalogueSource(CatalogueSource);
+        public bool UsesServerApi => EffectiveCatalogueSource is BeatmapCatalogueSource.Official or BeatmapCatalogueSource.Server;
         public BeatmapCatalogueSource? ActualCatalogueSource { get; private set; }
         internal BeatmapCatalogueSearch MirrorSearch { get; init; } = BeatmapCatalogueSearch.Shared;
 
-        internal CatalogueQuery MirrorQuery => new CatalogueQuery(query ?? string.Empty, ruleset.OnlineID, SearchCategory, SortCriteria, SortDirection,
+        private int effectiveRulesetId => ruleset.IsSpecialRuleset() ? ruleset.CreateNormalRuleset().OnlineID : ruleset.OnlineID;
+
+        internal CatalogueQuery MirrorQuery => new CatalogueQuery(query ?? string.Empty, effectiveRulesetId, SearchCategory, SortCriteria, SortDirection,
             Genre, Language, ExplicitContent, Extra?.ToArray() ?? [], General?.ToArray() ?? [],
             Played != SearchPlayed.Any || Ranks?.Count > 0, cursor?.Properties.TryGetValue("mirror_page", out var page) == true ? page.ToObject<int>() : 0);
 
         public override void Perform()
         {
-            if (CatalogueSource == BeatmapCatalogueSource.Official && !ServerExclusiveOnly && API is not OfficialOsuBeatmapApi)
+            var effectiveSource = EffectiveCatalogueSource;
+
+            if (effectiveSource == BeatmapCatalogueSource.Official && !ServerExclusiveOnly && API is not OfficialOsuBeatmapApi)
             {
                 Fail(new InvalidOperationException("Connect the official osu! account, or select a mirror in the beatmap library."));
                 return;
             }
-            if (ServerExclusiveOnly || CatalogueSource == BeatmapCatalogueSource.Official)
+            if (ServerExclusiveOnly || effectiveSource is BeatmapCatalogueSource.Official or BeatmapCatalogueSource.Server)
             {
+                if (effectiveSource == BeatmapCatalogueSource.Server)
+                    ActualCatalogueSource = BeatmapCatalogueSource.Server;
+
                 base.Perform();
                 return;
             }
@@ -186,8 +195,8 @@ namespace osu.Game.Online.API.Requests
             if (General != null && General.Any())
                 req.AddParameter("c", string.Join('.', General.Select(e => e.ToString().ToSnakeCase())));
 
-            if (ruleset.OnlineID >= 0)
-                req.AddParameter("m", ruleset.OnlineID.ToString());
+            if (effectiveRulesetId >= 0)
+                req.AddParameter("m", effectiveRulesetId.ToString());
 
             // For server-exclusive searches, always use "any" status so all server
             // beatmaps are shown regardless of their rank status in the database.

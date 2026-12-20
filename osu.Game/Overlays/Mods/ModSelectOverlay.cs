@@ -464,10 +464,16 @@ namespace osu.Game.Overlays.Mods
         private void filterMods()
         {
             foreach (var modState in AllAvailableMods)
-                 modState.ValidForSelection.Value = modState.Mod.Type != ModType.System
-                                                    && (modState.Mod.HasImplementation || modState.Mod.Type == ModType.Mosu)
-                                                    && (!Online.MosuServerEnvironment.UsesStableProtocol || Online.Legacy.StableModCompatibility.IsSupported(modState.Mod))
+            {
+                if (Online.MosuServerEnvironment.IsThirdPartyServer && modState.Mod.Type == ModType.Mosu && modState.Active.Value)
+                    modState.Active.Value = false;
+
+                modState.ValidForSelection.Value = modState.Mod.Type != ModType.System
+                                                   && (!Online.MosuServerEnvironment.IsThirdPartyServer || modState.Mod.Type != ModType.Mosu)
+                                                   && (modState.Mod.HasImplementation || modState.Mod.Type == ModType.Mosu)
+                                                   && (!Online.MosuServerEnvironment.UsesStableProtocol || Online.Legacy.StableModCompatibility.IsSupported(modState.Mod))
                                                    && IsValidMod.Invoke(modState.Mod);
+            }
         }
 
         private void updateCustomisation()
