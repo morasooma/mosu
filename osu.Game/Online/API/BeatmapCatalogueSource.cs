@@ -7,8 +7,6 @@ namespace osu.Game.Online.API
     {
         [Description("Auto (резервирование, не объединение)"), global::osu.Framework.Localisation.LocalisableDescription(typeof(global::osu.Game.Localisation.ClientTranslationStrings), nameof(global::osu.Game.Localisation.ClientTranslationStrings.J3776))]
         Auto,
-        [Description("Current server")]
-        Server,
         Nekoha,
         [Description("Mirria (lisek)"), global::osu.Framework.Localisation.LocalisableDescription(typeof(global::osu.Game.Localisation.ClientTranslationStrings), nameof(global::osu.Game.Localisation.ClientTranslationStrings.J3777))]
         Mirria,
@@ -17,5 +15,7 @@ namespace osu.Game.Online.API
         [Description("osu.direct"), global::osu.Framework.Localisation.LocalisableDescription(typeof(global::osu.Game.Localisation.ClientTranslationStrings), nameof(global::osu.Game.Localisation.ClientTranslationStrings.J3779))]
         OsuDirect,
         Hinamizawa,
+        [Description("Current server")]
+        Server,
     }
 }

@@ -169,8 +169,7 @@ namespace osu.Game.Overlays.Settings.Sections.Fork
                 clientVersionItem = new SettingsItemV2(clientVersionTextBox = new FormTextBox
                 {
                     Caption = ForkSettingsStrings.ServerProfilesVersionCaption,
-                    Current = clientVersion,
-                    PlaceholderText = ServerProfileManager.DEFAULT_STABLE_CLIENT_VERSION
+                    Current = clientVersion
                 }),
                 versionHashItem = new SettingsItemV2(versionHashTextBox = new FormTextBox
                 {

@@ -46,6 +46,9 @@ namespace osu.Game.Online.API.Requests
         public bool ServerExclusiveOnly =>
             !MosuServerEnvironment.IsThirdPartyServer && (ruleset.OnlineID == 10 || Extra?.Contains(SearchExtra.ServerExclusive) == true);
 
+        private bool isSomtumServerExclusive =>
+            MosuServerEnvironment.UsesSomtumServer && Extra?.Contains(SearchExtra.ServerExclusive) == true;
+
         [CanBeNull]
         public IReadOnlyCollection<ScoreRank> Ranks { get; }
 
@@ -185,15 +188,20 @@ namespace osu.Game.Online.API.Requests
             var req = base.CreateWebRequest();
 
             bool serverExclusiveOnly = ServerExclusiveOnly;
-            IEnumerable<SearchExtra> forwardedExtra = serverExclusiveOnly
+            bool somtumServerExclusive = isSomtumServerExclusive;
+            IEnumerable<SearchExtra> forwardedExtra = serverExclusiveOnly || MosuServerEnvironment.IsThirdPartyServer
                 ? Extra?.Where(e => e != SearchExtra.ServerExclusive)
                 : Extra;
 
             if (query != null)
                 req.AddParameter("q", query);
 
-            if (General != null && General.Any())
-                req.AddParameter("c", string.Join('.', General.Select(e => e.ToString().ToSnakeCase())));
+            var generalParams = General?.Select(e => e.ToString().ToSnakeCase()).ToList() ?? new List<string>();
+            if (somtumServerExclusive && !generalParams.Contains("somtum"))
+                generalParams.Add("somtum");
+
+            if (generalParams.Count > 0)
+                req.AddParameter("c", string.Join('.', generalParams));
 
             if (effectiveRulesetId >= 0)
                 req.AddParameter("m", effectiveRulesetId.ToString());
@@ -242,7 +250,7 @@ namespace osu.Game.Online.API.Requests
         {
             base.PostProcess();
 
-            if (Response != null && Extra?.Contains(SearchExtra.ServerExclusive) == true)
+            if (Response != null && ServerExclusiveOnly)
             {
                 int currentOffset = 0;
                 if (cursor != null && cursor.Properties.TryGetValue("offset", out var offsetToken))

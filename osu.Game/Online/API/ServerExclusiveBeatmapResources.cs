@@ -47,10 +47,11 @@ namespace osu.Game.Online.API
 
         public static void Resolve(APIBeatmapSet beatmapSet, EndpointConfiguration endpoints)
         {
-            bool isMosu = MosuServerEnvironment.IsMosuServerUrl(endpoints.APIUrl);
+            bool usesMosuExclusiveProxy = !MosuServerEnvironment.IsThirdPartyServer
+                                          && !MosuServerEnvironment.IsSomtumServerUrl(endpoints.APIUrl);
 
             // Legacy records can lack covers even though the archive contains a background.
-            string? fallback = isMosu && beatmapSet.Beatmaps.Length > 0
+            string? fallback = usesMosuExclusiveProxy && beatmapSet.Beatmaps.Length > 0
                 ? ResolveUrl($"/file/beatmaps/server/background/{beatmapSet.Beatmaps[0].OnlineID}", endpoints)
                 : null;
             beatmapSet.Covers = new BeatmapSetOnlineCovers
@@ -63,7 +64,7 @@ namespace osu.Game.Online.API
                 List = ResolveUrl(beatmapSet.Covers.List, endpoints) is { Length: > 0 } list ? list : fallback ?? string.Empty,
             };
 
-            if (isMosu)
+            if (usesMosuExclusiveProxy)
             {
                 // Server-exclusive previews are proxied by Mosu. This also avoids sending
                 // custom set IDs to b.ppy.sh, where no matching preview can exist.

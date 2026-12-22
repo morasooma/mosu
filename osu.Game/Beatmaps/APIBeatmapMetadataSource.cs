@@ -200,12 +200,17 @@ namespace osu.Game.Beatmaps
                     searchCategory: SearchCategory.Any,
                     sortCriteria: SortCriteria.Relevance,
                     sortDirection: SortDirection.Descending,
-                    extra: Online.MosuServerEnvironment.IsThirdPartyServer
-                           || beatmapInfo.Metadata.IsServerExclusive()
-                           || beatmapInfo.BeatmapSet.IsServerExclusive()
+                    extra: !Online.MosuServerEnvironment.IsThirdPartyServer
+                           && (beatmapInfo.Metadata.IsServerExclusive()
+                               || beatmapInfo.BeatmapSet.IsServerExclusive())
                         ? new[] { SearchExtra.ServerExclusive }
                         : null,
-                    explicitContent: SearchExplicit.Show);
+                    explicitContent: SearchExplicit.Show)
+                {
+                    CatalogueSource = Online.MosuServerEnvironment.IsThirdPartyServer
+                        ? BeatmapCatalogueSource.Server
+                        : BeatmapCatalogueSource.Official,
+                };
 
                 api.Perform(req);
 

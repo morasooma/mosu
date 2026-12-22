@@ -36,6 +36,7 @@ namespace osu.Game.Online.Solo
             req.AddParameter("ruleset_id", rulesetId.ToString(CultureInfo.InvariantCulture));
             if (modAcronyms != null)
                 req.AddParameter("mods", string.Join(',', modAcronyms.Where(a => !string.IsNullOrEmpty(a))));
+            SomtumGuardLoader.AddTo(req);
             return req;
         }
 

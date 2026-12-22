@@ -34,6 +34,7 @@ namespace osu.Game.Online.Rooms
             req.AddParameter("beatmap_id", beatmapInfo.OnlineID.ToString(CultureInfo.InvariantCulture));
             req.AddParameter("beatmap_hash", beatmapInfo.MD5Hash);
             req.AddParameter("ruleset_id", rulesetId.ToString(CultureInfo.InvariantCulture));
+            SomtumGuardLoader.AddTo(req);
             return req;
         }
 

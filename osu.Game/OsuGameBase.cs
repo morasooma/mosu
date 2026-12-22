@@ -539,6 +539,9 @@ namespace osu.Game
 
             dependencies.CacheAs(API ??= CreateAPIProvider(endpoints));
 
+            if (Online.MosuServerEnvironment.UsesSomtumServer)
+                Online.SomtumGuardLoader.Start(API, Online.SomtumGuardLoader.SettingsFrom(Host, LocalConfig, frameworkConfig));
+
             if (profileManager.ActiveProfile.UseStableProtocol)
             {
                 stableBanchoSession = new Online.Legacy.StableBanchoSession(stableScoreSubmissionClient!, API, profileManager.ActiveProfile);

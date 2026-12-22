@@ -254,6 +254,39 @@ namespace osu.Game.Tests.Online
                     Assert.That(profile.ClientId, Is.EqualTo(MosuServerEnvironment.DefaultLazerOAuthClientId));
                     Assert.That(profile.ClientSecret, Is.EqualTo(MosuServerEnvironment.DefaultLazerOAuthClientSecret));
                 });
+
+                using var api = new osu.Game.Online.API.DummyAPIAccess();
+                api.Endpoints.APIUrl = "https://osu.somtum.fun";
+
+                var search = new osu.Game.Online.API.Requests.SearchBeatmapSetsRequest(
+                    "test",
+                    new osu.Game.Rulesets.RulesetInfo { OnlineID = 0 },
+                    general: new[] { osu.Game.Overlays.BeatmapListing.SearchGeneral.Converts },
+                    extra: new[]
+                    {
+                        osu.Game.Overlays.BeatmapListing.SearchExtra.ServerExclusive,
+                        osu.Game.Overlays.BeatmapListing.SearchExtra.Video,
+                    })
+                {
+                    CatalogueSource = osu.Game.Online.API.BeatmapCatalogueSource.Auto,
+                };
+                search.AttachAPI(api);
+
+                var webReq = (osu.Framework.IO.Network.WebRequest)typeof(osu.Game.Online.API.Requests.SearchBeatmapSetsRequest)
+                    .GetMethod("CreateWebRequest", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                    .Invoke(search, null)!;
+
+                var queryParams = ((System.Collections.Generic.List<(string key, string value)>)typeof(osu.Framework.IO.Network.WebRequest)
+                    .GetField("queryParameters", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                    .GetValue(webReq)!).ToDictionary(p => p.key, p => p.value);
+
+                Assert.Multiple(() =>
+                {
+                    Assert.That(search.ServerExclusiveOnly, Is.False);
+                    Assert.That(webReq.Url, Is.EqualTo("https://osu.somtum.fun/api/v2/beatmapsets/search"));
+                    Assert.That(queryParams["c"], Is.EqualTo("converts.somtum"));
+                    Assert.That(queryParams["e"], Is.EqualTo("video"));
+                });
             }
             finally
             {
