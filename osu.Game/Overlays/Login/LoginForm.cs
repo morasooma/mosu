@@ -33,13 +33,20 @@ namespace osu.Game.Overlays.Login
         private ShakeContainer shakeSignIn = null!;
         private ErrorTextFlowContainer errorText = null!;
         private OsuSpriteText accountTitleText = null!;
+        private SettingsButton registerButton = null!;
+        private LinkFlowContainer forgottenPasswordLink = null!;
         private IBindable<Colour4>? themeColour;
+        private IBindable<string>? activeProfileId;
+        private IBindable<string>? customApiUrl;
 
         [Resolved]
         private IAPIProvider api { get; set; } = null!;
 
         [Resolved]
         private ServerProfileManager profileManager { get; set; } = null!;
+
+        [Resolved(CanBeNull = true)]
+        private AccountCreationOverlay? accountCreation { get; set; }
 
         [Resolved(CanBeNull = true)]
         private StableBanchoSession? stableBanchoSession { get; set; }
@@ -58,8 +65,6 @@ namespace osu.Game.Overlays.Login
             AutoSizeAxes = Axes.Y;
             Direction = FillDirection.Vertical;
             Spacing = new Vector2(0, SettingsSection.ITEM_SPACING);
-
-            LinkFlowContainer forgottenPasswordLink;
 
             Children = new Drawable[]
             {
@@ -132,13 +137,23 @@ namespace osu.Game.Overlays.Login
                             },
                         }
                     }
+                },
+                registerButton = new SettingsButton
+                {
+                    Text = LoginPanelStrings.Register,
+                    Alpha = 0,
+                    Action = () =>
+                    {
+                        RequestHide?.Invoke();
+                        accountCreation?.Show();
+                    }
                 }
             };
 
-            string websiteUrl = MosuServerEnvironment.UsesStableProtocol
-                ? profileManager.ActiveProfile.WebsiteUrl
-                : api.Endpoints.WebsiteUrl;
-            forgottenPasswordLink.AddLink(LayoutStrings.PopupLoginLoginForgot, $"{websiteUrl.TrimEnd('/')}/home/password-reset");
+            activeProfileId = config.GetBindable<string>(OsuSetting.ForkActiveProfileId);
+            customApiUrl = config.GetBindable<string>(OsuSetting.CustomApiUrl);
+            activeProfileId.BindValueChanged(_ => updateServerLinks());
+            customApiUrl.BindValueChanged(_ => updateServerLinks(), true);
 
             password.OnCommit += (_, _) => performLogin();
 
@@ -153,6 +168,23 @@ namespace osu.Game.Overlays.Login
                 themeColour = colourProvider.GetColourBindable(OverlayColour.Content1);
                 themeColour.BindValueChanged(_ => accountTitleText.Colour = colourProvider.Content1, true);
             }
+        }
+
+        private void updateServerLinks()
+        {
+            string websiteUrl = MosuServerEnvironment.UsesStableProtocol
+                ? profileManager.ActiveProfile.WebsiteUrl
+                : (!string.IsNullOrWhiteSpace(profileManager.ActiveProfile.WebsiteUrl)
+                    ? profileManager.ActiveProfile.WebsiteUrl
+                    : api.Endpoints.WebsiteUrl);
+
+            forgottenPasswordLink.Clear();
+            forgottenPasswordLink.AddLink(LayoutStrings.PopupLoginLoginForgot, $"{websiteUrl.TrimEnd('/')}/home/password-reset");
+
+            bool allowInClientRegister = accountCreation != null
+                && !MosuServerEnvironment.UsesStableProtocol
+                && (MosuServerEnvironment.UsesSomtumServer || MosuServerEnvironment.IsSomtumServerUrl(profileManager.ActiveProfile.ApiUrl));
+            registerButton.Alpha = allowInClientRegister ? 1 : 0;
         }
 
         private async void performLogin()

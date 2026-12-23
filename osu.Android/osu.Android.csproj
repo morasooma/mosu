@@ -34,4 +34,11 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Maui.Essentials" Version="8.0.3" />
   </ItemGroup>
+  <ItemGroup>
+    <TrimmerRootAssembly Include="System.Diagnostics.Process" RootMode="all" />
+    <TrimmerRootAssembly Include="System.Reflection.Metadata" RootMode="all" />
+    <TrimmerRootAssembly Include="System.Runtime.InteropServices" RootMode="all" />
+    <TrimmerRootAssembly Include="System.Runtime.Loader" RootMode="all" />
+    <TrimmerRootAssembly Include="System.Security.Cryptography" RootMode="all" />
+  </ItemGroup>
 </Project>

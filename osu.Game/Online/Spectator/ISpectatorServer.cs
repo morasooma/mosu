@@ -10,6 +10,12 @@ namespace osu.Game.Online.Spectator
     /// </summary>
     public interface ISpectatorServer
     {
+        Task BeginPlaySession(long? scoreToken, SpectatorState state);
+
+        Task SendFrameData(FrameDataBundle data);
+
+        Task EndPlaySession(SpectatorState state);
+
         /// <summary>
         /// Request spectating data for the specified user. May be called on multiple users and offline users.
         /// For offline users, a subscription will be created and data will begin streaming on next play.

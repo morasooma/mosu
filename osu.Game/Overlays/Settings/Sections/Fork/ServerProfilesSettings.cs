@@ -169,8 +169,7 @@ namespace osu.Game.Overlays.Settings.Sections.Fork
                 clientVersionItem = new SettingsItemV2(clientVersionTextBox = new FormTextBox
                 {
                     Caption = ForkSettingsStrings.ServerProfilesVersionCaption,
-                    Current = clientVersion,
-                    PlaceholderText = ServerProfileManager.DEFAULT_STABLE_CLIENT_VERSION
+                    Current = clientVersion
                 }),
                 versionHashItem = new SettingsItemV2(versionHashTextBox = new FormTextBox
                 {
@@ -239,7 +238,7 @@ namespace osu.Game.Overlays.Settings.Sections.Fork
                     specialRulesetsItem.Alpha = 1;
                 }
 
-                deleteButton.Enabled.Value = (profile.Id != "default");
+                deleteButton.Enabled.Value = profile.Id != "default" && profile.Id != MosuServerEnvironment.SomtumProfileId;
 
                 isUpdatingFields = false;
                 updateProtocolFieldVisibility();
@@ -336,7 +335,21 @@ namespace osu.Game.Overlays.Settings.Sections.Fork
             profile.VersionHash = versionHash.Value;
             profile.SupportsSpecialRulesets = supportsSpecialRulesets.Value;
 
-            if (profile.UseStableProtocol)
+            if (MosuServerEnvironment.IsSomtumServerUrl(profile.ApiUrl))
+            {
+                ServerProfileManager.EnsureSomtumDefaults(profile);
+
+                isUpdatingFields = true;
+                useStableProtocol.Value = false;
+                websiteUrl.Value = profile.WebsiteUrl;
+                clientId.Value = profile.ClientId;
+                clientSecret.Value = profile.ClientSecret;
+                versionHash.Value = profile.VersionHash;
+                supportsSpecialRulesets.Value = profile.SupportsSpecialRulesets;
+                isUpdatingFields = false;
+                updateProtocolFieldVisibility();
+            }
+            else if (profile.UseStableProtocol)
             {
                 ServerProfileManager.EnsureStableDefaults(profile);
 
@@ -387,7 +400,7 @@ namespace osu.Game.Overlays.Settings.Sections.Fork
         private void deleteProfile()
         {
             var selectedId = activeProfileId.Value;
-            if (selectedId == "default") return;
+            if (selectedId == "default" || selectedId == MosuServerEnvironment.SomtumProfileId) return;
 
             profileManager.DeleteProfile(selectedId);
 

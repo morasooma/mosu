@@ -76,14 +76,79 @@ namespace osu.Game.Online.Spectator
             }
         }
 
-        protected override Task<bool> BeginPlayingInternal(long? scoreToken, SpectatorState state) => Task.FromResult(false);
+        protected override Task<bool> BeginPlayingInternal(long? scoreToken, SpectatorState state)
+        {
+            if (!MosuServerEnvironment.IsThirdPartyServer || MosuServerEnvironment.UsesStableProtocol)
+                return Task.FromResult(false);
+
+            var conn = activeConnection;
+            if (conn == null)
+                return Task.FromResult(false);
+
+            return beginPlaying(scoreToken, state, allowReconnectRetry: true);
+        }
+
+        private async Task<bool> beginPlaying(long? scoreToken, SpectatorState state, bool allowReconnectRetry)
+        {
+            var conn = activeConnection;
+            if (conn == null)
+                return false;
+
+            try
+            {
+                await outgoing.EnqueueInvocation(() => conn.InvokeAsync(nameof(ISpectatorServer.BeginPlaySession), scoreToken, state)).ConfigureAwait(false);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                string? hubError = ex.GetHubExceptionMessage();
+
+                if (allowReconnectRetry && connector != null && (hubError == null || hubError == HubClientConnector.SERVER_SHUTDOWN_MESSAGE))
+                {
+                    Logger.Log($"{nameof(OnlineSpectatorClient)}.{nameof(BeginPlayingInternal)} reconnecting after broken socket ({ex.Message})...", LoggingTarget.Network);
+                    await connector.Reconnect().ConfigureAwait(false);
+                    return await beginPlaying(scoreToken, state, allowReconnectRetry: false).ConfigureAwait(false);
+                }
+
+                Logger.Log($"{nameof(OnlineSpectatorClient)}.{nameof(BeginPlayingInternal)} failed: {ex.Message}", LoggingTarget.Network);
+                return false;
+            }
+        }
 
         protected override Task SendFramesInternal(FrameDataBundle bundle)
         {
-            return Task.CompletedTask;
+            if (!MosuServerEnvironment.IsThirdPartyServer || MosuServerEnvironment.UsesStableProtocol)
+                return Task.CompletedTask;
+
+            var conn = activeConnection;
+            if (conn == null)
+                return Task.FromException(new InvalidOperationException("Spectator hub is not connected."));
+
+            return outgoing.EnqueueInvocation(() => conn.SendAsync(nameof(ISpectatorServer.SendFrameData), bundle));
         }
 
-        protected override Task EndPlayingInternal(SpectatorState state) => Task.CompletedTask;
+        protected override Task EndPlayingInternal(SpectatorState state)
+        {
+            if (!MosuServerEnvironment.IsThirdPartyServer || MosuServerEnvironment.UsesStableProtocol)
+                return Task.CompletedTask;
+
+            var conn = activeConnection;
+            return conn == null
+                ? Task.CompletedTask
+                : outgoing.EnqueueInvocation(() => endPlaying(conn, state));
+        }
+
+        private async Task endPlaying(HubConnection conn, SpectatorState state)
+        {
+            try
+            {
+                await conn.InvokeAsync(nameof(ISpectatorServer.EndPlaySession), state).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                Logger.Log($"{nameof(OnlineSpectatorClient)} invoke of '{nameof(ISpectatorServer.EndPlaySession)}' failed: {ex.Message}", LoggingTarget.Network);
+            }
+        }
 
         protected override Task WatchUserInternal(int userId)
         {

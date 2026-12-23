@@ -28,6 +28,9 @@ namespace osu.Game.Overlays
         private ScheduledDelegate? scheduledHide;
         private BackdropBlurSurface background = null!;
 
+        [Cached]
+        private readonly OverlayColourProvider colourProvider = new OverlayColourProvider(OverlayColourScheme.Purple);
+
         protected override BackdropBlurSurface OpaqueBackground => background;
 
         public AccountCreationOverlay()

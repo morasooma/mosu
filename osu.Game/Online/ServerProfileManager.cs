@@ -156,6 +156,12 @@ namespace osu.Game.Online
                 removedForbiddenProfiles = true;
             }
 
+            if (!Profiles.Any(p => p.Id == MosuServerEnvironment.SomtumProfileId || MosuServerEnvironment.IsSomtumServerUrl(p.ApiUrl)))
+                Profiles.Insert(Math.Min(1, Profiles.Count), CreateSomtumProfile());
+
+            foreach (var profile in Profiles.Where(p => p.Id != "default" && MosuServerEnvironment.IsSomtumServerUrl(p.ApiUrl)))
+                EnsureSomtumDefaults(profile);
+
             foreach (var profile in Profiles.Where(p => p.UseStableProtocol))
                 EnsureStableDefaults(profile);
 
@@ -169,6 +175,9 @@ namespace osu.Game.Online
 
             try
             {
+                foreach (var profile in Profiles.Where(p => p.Id != "default" && MosuServerEnvironment.IsSomtumServerUrl(p.ApiUrl)))
+                    EnsureSomtumDefaults(profile);
+
                 foreach (var profile in Profiles.Where(p => p.UseStableProtocol))
                     EnsureStableDefaults(profile);
 
@@ -217,13 +226,49 @@ namespace osu.Game.Online
 
         public void AddProfile(ServerProfile profile)
         {
-            if (profile.UseStableProtocol)
+            if (MosuServerEnvironment.IsSomtumServerUrl(profile.ApiUrl))
+                EnsureSomtumDefaults(profile);
+            else if (profile.UseStableProtocol)
                 EnsureStableDefaults(profile);
             else
                 EnsureStableIdentity(profile);
 
             Profiles.Add(profile);
             SaveProfiles();
+        }
+
+        public static ServerProfile CreateSomtumProfile() => new ServerProfile
+        {
+            Id = MosuServerEnvironment.SomtumProfileId,
+            Name = "Somtum (somtum.fun)",
+            ApiUrl = MosuServerEnvironment.SomtumServerUrl,
+            WebsiteUrl = MosuServerEnvironment.SomtumServerUrl,
+            ClientId = MosuServerEnvironment.DefaultLazerOAuthClientId,
+            ClientSecret = MosuServerEnvironment.DefaultLazerOAuthClientSecret,
+            ClientVersion = string.Empty,
+            VersionHash = string.Empty,
+            UseStableProtocol = false,
+            SupportsSpecialRulesets = true,
+            IsDefault = false,
+        };
+
+        public static void EnsureSomtumDefaults(ServerProfile profile)
+        {
+            profile.UseStableProtocol = false;
+            profile.SupportsSpecialRulesets = true;
+            profile.VersionHash = string.Empty;
+
+            if (string.IsNullOrWhiteSpace(profile.ApiUrl) || profile.ApiUrl == "https://")
+                profile.ApiUrl = MosuServerEnvironment.SomtumServerUrl;
+
+            if (string.IsNullOrWhiteSpace(profile.WebsiteUrl) || profile.WebsiteUrl == "https://")
+                profile.WebsiteUrl = profile.ApiUrl;
+
+            if (string.IsNullOrWhiteSpace(profile.ClientId) || profile.ClientId == "Not used by stable")
+                profile.ClientId = MosuServerEnvironment.DefaultLazerOAuthClientId;
+
+            if (string.IsNullOrWhiteSpace(profile.ClientSecret) || profile.ClientSecret == "Not used by stable")
+                profile.ClientSecret = MosuServerEnvironment.DefaultLazerOAuthClientSecret;
         }
 
         public static void EnsureStableDefaults(ServerProfile profile)
@@ -299,7 +344,7 @@ namespace osu.Game.Online
 
         public void DeleteProfile(string id)
         {
-            if (id == "default") return;
+            if (id == "default" || id == MosuServerEnvironment.SomtumProfileId) return;
 
             var profile = Profiles.FirstOrDefault(p => p.Id == id);
             if (profile != null)

@@ -1,10 +1,15 @@
 using System;
+using osu.Game.Online.API;
 
 namespace osu.Game.Online
 {
     public static class MosuServerEnvironment
     {
         public const string PublicServerUrl = @"https://morasooma.net";
+        public const string SomtumProfileId = @"somtum";
+        public const string SomtumServerUrl = @"https://osu.somtum.fun";
+        public const string DefaultLazerOAuthClientId = @"5";
+        public const string DefaultLazerOAuthClientSecret = @"FGc9GAtyHzeQDshWP5Ah7dega8hJACAJpQtw6OXk";
 
 #if DEBUG
         public const string ServerUrl = @"http://127.0.0.1:18082";
@@ -35,6 +40,16 @@ namespace osu.Game.Online
 
         public static string ActiveApiUrl { get; set; } = ServerUrl;
         public static bool UsesMosuPresence => IsMosuServerUrl(ActiveApiUrl);
+        public static bool UsesSomtumServer => IsSomtumServerUrl(ActiveApiUrl);
+
+        public static int ServerExclusiveIdThreshold => UsesSomtumServer
+            ? BeatmapApiProvider.SOMTUM_SERVER_EXCLUSIVE_ID_THRESHOLD
+            : BeatmapApiProvider.DEFAULT_SERVER_EXCLUSIVE_ID_THRESHOLD;
+
+        public static BeatmapCatalogueSource ResolveCatalogueSource(BeatmapCatalogueSource source)
+            => source == BeatmapCatalogueSource.Auto && UsesSomtumServer
+                ? BeatmapCatalogueSource.Server
+                : source;
 
         public static string ResolveProfileApiUrl(string profileId, string apiUrl)
             => profileId == "default" ? ServerUrl : apiUrl;
@@ -47,6 +62,27 @@ namespace osu.Game.Online
                 || uri.IdnHost.Equals("proxy.morasooma.net", StringComparison.OrdinalIgnoreCase)
                 || uri.IdnHost.Equals("proxy2.morasooma.net", StringComparison.OrdinalIgnoreCase)
                 || (uri.IsLoopback && uri.Port == 18082);
+        }
+
+        public static bool IsSomtumServerUrl(string? url)
+        {
+            if (string.IsNullOrWhiteSpace(url))
+                return false;
+
+            string candidate = url.Trim();
+            if (!Uri.TryCreate(candidate, UriKind.Absolute, out var uri) || string.IsNullOrEmpty(uri.Host))
+                Uri.TryCreate($"https://{candidate.TrimStart('/')}", UriKind.Absolute, out uri);
+
+            if (uri == null || string.IsNullOrEmpty(uri.Host))
+                return false;
+
+            string host = uri.IdnHost.TrimEnd('.');
+            return host.Equals("somtum.fun", StringComparison.OrdinalIgnoreCase)
+                || host.EndsWith(".somtum.fun", StringComparison.OrdinalIgnoreCase)
+                || host.Equals("blueskychan.dev", StringComparison.OrdinalIgnoreCase)
+                || host.EndsWith(".blueskychan.dev", StringComparison.OrdinalIgnoreCase)
+                || host.Equals("freedomdive.dev", StringComparison.OrdinalIgnoreCase)
+                || host.EndsWith(".freedomdive.dev", StringComparison.OrdinalIgnoreCase);
         }
 
         public static bool IsThirdPartyServer { get; set; }

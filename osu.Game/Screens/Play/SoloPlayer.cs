@@ -6,6 +6,7 @@
 
 using System;
 using System.Diagnostics;
+using System.Linq;
 using JetBrains.Annotations;
 using osu.Framework.Allocation;
 using osu.Framework.Logging;
@@ -16,6 +17,7 @@ using osu.Game.Online;
 using osu.Game.Online.API;
 using osu.Game.Online.API.Requests;
 using osu.Game.Online.Rooms;
+using osu.Game.Online.Solo;
 using osu.Game.Rulesets.UI;
 using osu.Game.Scoring;
 using osu.Game.Screens.Play.Leaderboards;
@@ -49,9 +51,40 @@ namespace osu.Game.Screens.Play
             base.PrepareReplay();
 
 #if DEBUG
-            if (DrawableRuleset is IHasReplayBotPlayback replayBotPlayback)
+            if (!MosuServerEnvironment.IsThirdPartyServer && DrawableRuleset is IHasReplayBotPlayback replayBotPlayback)
                 replayBotPlayback.SetReplayBotScore(getLoadedReplayBotScore());
 #endif
+        }
+
+        protected override APIRequest<APIScoreToken> CreateTokenRequest()
+        {
+            int beatmapId = Beatmap.Value.BeatmapInfo.OnlineID;
+
+            if (beatmapId <= 0)
+                return null;
+
+            if (Beatmap.Value.BeatmapInfo.Status == BeatmapOnlineStatus.LocallyModified)
+                return null;
+
+            int rulesetId = Ruleset.Value.IsSpecialRuleset()
+                ? Ruleset.Value.CreateNormalRuleset().OnlineID
+                : Ruleset.Value.OnlineID;
+
+            if (rulesetId < 0 || rulesetId > 3)
+                return null;
+
+            return new CreateSoloScoreRequest(Beatmap.Value.BeatmapInfo, rulesetId, Game.VersionHash, Mods.Value.Select(m => m.Acronym));
+        }
+
+        protected override bool ShouldExitOnTokenRetrievalFailure(Exception exception) => false;
+
+        protected override APIRequest<MultiplayerScore> CreateSubmissionRequest(Score score, long token)
+        {
+            IBeatmapInfo beatmap = score.ScoreInfo.BeatmapInfo!;
+
+            Debug.Assert(beatmap.OnlineID > 0);
+
+            return new SubmitSoloScoreRequest(score.ScoreInfo, token, beatmap.OnlineID);
         }
 
 #if DEBUG

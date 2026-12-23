@@ -330,8 +330,12 @@ namespace osu.Game.Overlays.BeatmapListing
 
         private void resetSortControl()
         {
-            bool exclusive = searchControl.Ruleset.Value?.OnlineID == 10 || searchControl.Extra.Contains(SearchExtra.ServerExclusive);
-            sortControl.SetCatalogue(exclusive ? BeatmapCatalogueSource.Official : selectedCatalogue.Value,
+            bool exclusive = !Online.MosuServerEnvironment.IsThirdPartyServer
+                             && (searchControl.Ruleset.Value?.OnlineID == 10 || searchControl.Extra.Contains(SearchExtra.ServerExclusive));
+            var effectiveCatalogue = exclusive
+                ? BeatmapCatalogueSource.Official
+                : Online.MosuServerEnvironment.ResolveCatalogueSource(selectedCatalogue.Value);
+            sortControl.SetCatalogue(effectiveCatalogue,
                 searchControl.Category.Value, !string.IsNullOrEmpty(searchControl.Query.Value));
         }
 
@@ -373,10 +377,10 @@ namespace osu.Game.Overlays.BeatmapListing
                 searchControl.Played.Value,
                 searchControl.ExplicitContent.Value)
             {
-                CatalogueSource = sessionCatalogue ?? selectedCatalogue.Value,
+                CatalogueSource = sessionCatalogue ?? Online.MosuServerEnvironment.ResolveCatalogueSource(selectedCatalogue.Value),
             };
             catalogueStatus.Text = request.ServerExclusiveOnly ? global::osu.Game.Localisation.ClientTranslationStrings.J3884
-                : global::osu.Game.Localisation.ClientTranslationStrings.FormatJ3885(request.CatalogueSource);
+                : global::osu.Game.Localisation.ClientTranslationStrings.FormatJ3885(request.EffectiveCatalogueSource);
 
             request.Success += response =>
             {
@@ -393,7 +397,7 @@ namespace osu.Game.Overlays.BeatmapListing
                 bool serverExclusiveOnly = request.ServerExclusiveOnly;
 
                 // If the previous request returned a null cursor, the API is indicating we can't paginate further (maybe there are no more beatmaps left).
-                if ((sets.Count == 0 && request.ActualCatalogueSource == null) || response.Cursor == null)
+                if ((sets.Count == 0 && request.ActualCatalogueSource is null or BeatmapCatalogueSource.Server) || response.Cursor == null)
                     noMoreResults = true;
 
                 if (CurrentPage == 0)
@@ -406,11 +410,11 @@ namespace osu.Game.Overlays.BeatmapListing
                 getSetsRequest = null;
 
                 // check if a non-supporter used supporter-only filters
-                APIUser searchUser = !serverExclusiveOnly && beatmapApi.OfficialApi?.IsAvailable == true
+                APIUser searchUser = !serverExclusiveOnly && request.EffectiveCatalogueSource == BeatmapCatalogueSource.Official && beatmapApi.OfficialApi?.IsAvailable == true
                     ? beatmapApi.OfficialApi.LocalUser.Value
                     : api.LocalUser.Value;
 
-                if ((serverExclusiveOnly || request.CatalogueSource == BeatmapCatalogueSource.Official) && !searchUser.IsSupporter)
+                if ((serverExclusiveOnly || request.UsesServerApi) && !(searchUser?.IsSupporter ?? false))
                 {
                     List<LocalisableString> filters = new List<LocalisableString>();
 
@@ -428,7 +432,7 @@ namespace osu.Game.Overlays.BeatmapListing
                     }
                 }
 
-                if (sets.Count == 0 && response.Cursor != null && request.ActualCatalogueSource != null)
+                if (sets.Count == 0 && response.Cursor != null && request.ActualCatalogueSource is not (null or BeatmapCatalogueSource.Server))
                 {
                     // NSFW post-filtering can hide a whole raw page. Keep its cursor,
                     // but do not fan out immediately through arbitrarily many hidden pages.

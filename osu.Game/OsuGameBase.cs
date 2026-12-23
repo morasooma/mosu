@@ -149,16 +149,21 @@ namespace osu.Game
 
             Online.MosuServerEnvironment.ActiveApiUrl = Online.MosuServerEnvironment.ResolveProfileApiUrl(activeProfile.Id, activeProfile.ApiUrl);
             Online.MosuServerEnvironment.IsThirdPartyServer = activeProfile.Id != "default";
-            Online.MosuServerEnvironment.UsesStableProtocol = activeProfile.UseStableProtocol;
-            Online.MosuServerEnvironment.SupportsSpecialRulesets = activeProfile.SupportsSpecialRulesets;
+            bool isSomtum = Online.MosuServerEnvironment.IsThirdPartyServer && Online.MosuServerEnvironment.IsSomtumServerUrl(activeProfile.ApiUrl);
+            Online.MosuServerEnvironment.UsesStableProtocol = !isSomtum && activeProfile.UseStableProtocol;
+            Online.MosuServerEnvironment.SupportsSpecialRulesets = isSomtum || activeProfile.SupportsSpecialRulesets;
             Online.MosuServerEnvironment.ActiveVersion = Online.MosuServerEnvironment.IsThirdPartyServer ? activeProfile.ClientVersion : string.Empty;
-            Online.MosuServerEnvironment.ActiveVersionHash = Online.MosuServerEnvironment.IsThirdPartyServer ? activeProfile.VersionHash : string.Empty;
+            Online.MosuServerEnvironment.ActiveVersionHash = Online.MosuServerEnvironment.IsThirdPartyServer && !isSomtum ? activeProfile.VersionHash : string.Empty;
             Online.MosuServerEnvironment.DisableBeatmapStatusOverwrite = LocalConfig?.Get<bool>(OsuSetting.ForkDisableBeatmapStatusOverwrite) ?? true;
 
             if (Online.MosuServerEnvironment.IsThirdPartyServer)
             {
-                config.APIClientID = activeProfile.ClientId;
-                config.APIClientSecret = activeProfile.ClientSecret;
+                config.APIClientID = string.IsNullOrWhiteSpace(activeProfile.ClientId)
+                    ? Online.MosuServerEnvironment.DefaultLazerOAuthClientId
+                    : activeProfile.ClientId;
+                config.APIClientSecret = string.IsNullOrWhiteSpace(activeProfile.ClientSecret)
+                    ? Online.MosuServerEnvironment.DefaultLazerOAuthClientSecret
+                    : activeProfile.ClientSecret;
 
                 string customUrl = activeProfile.ApiUrl;
                 if (!string.IsNullOrEmpty(customUrl))
@@ -533,6 +538,9 @@ namespace osu.Game
             CurrentLanguage.BindValueChanged(val => frameworkLocale.Value = val.NewValue.ToCultureCode());
 
             dependencies.CacheAs(API ??= CreateAPIProvider(endpoints));
+
+            if (Online.MosuServerEnvironment.UsesSomtumServer)
+                Online.SomtumGuardLoader.Start(API, Online.SomtumGuardLoader.SettingsFrom(Host, LocalConfig, frameworkConfig));
 
             if (profileManager.ActiveProfile.UseStableProtocol)
             {
@@ -1439,6 +1447,12 @@ namespace osu.Game
             {
                 foreach (ModType type in Enum.GetValues<ModType>())
                 {
+                    if (Online.MosuServerEnvironment.IsThirdPartyServer && type == ModType.Mosu)
+                    {
+                        dict[type] = Array.Empty<Mod>();
+                        continue;
+                    }
+
                     IEnumerable<Mod> available = instance.GetModsFor(type)
                                                          // Rulesets should never return null mods, but let's be defensive just in case.
                                                          // ReSharper disable once ConditionIsAlwaysTrueOrFalse
@@ -1468,7 +1482,7 @@ namespace osu.Game
                 if (!Online.MosuServerEnvironment.UsesStableProtocol)
                     newMod?.CopyCommonSettingsFrom(mod);
                 return newMod;
-            }).Where(newMod => newMod != null).ToList();
+            }).Where(newMod => newMod != null && (!Online.MosuServerEnvironment.IsThirdPartyServer || newMod.Type != ModType.Mosu)).ToList();
 
             if (!ModUtils.CheckValidForGameplay(convertedMods, out var invalid))
                 invalid.ForEach(newMod => convertedMods.Remove(newMod));

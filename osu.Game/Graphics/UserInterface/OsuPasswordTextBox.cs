@@ -101,11 +101,18 @@ namespace osu.Game.Graphics.UserInterface
                 };
             }
 
-            [BackgroundDependencyLoader]
-            private void load(OverlayColourProvider colourProvider)
+            [BackgroundDependencyLoader(true)]
+            private void load(OverlayColourProvider? colourProvider)
             {
-                themeColour = colourProvider.GetColourBindable(OverlayColour.Content1);
-                themeColour.BindValueChanged(colour => mask.Colour = colour.NewValue, true);
+                if (colourProvider != null)
+                {
+                    themeColour = colourProvider.GetColourBindable(OverlayColour.Content1);
+                    themeColour.BindValueChanged(colour => mask.Colour = colour.NewValue, true);
+                }
+                else
+                {
+                    mask.Colour = OverlayColourProvider.IsLightTheme ? Color4.Black : Color4.White;
+                }
             }
 
             protected override void LoadComplete()

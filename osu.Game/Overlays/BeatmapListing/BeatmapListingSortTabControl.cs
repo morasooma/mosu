@@ -44,6 +44,8 @@ namespace osu.Game.Overlays.BeatmapListing
             Current.BindValueChanged(_ => SortDirection.Value = Overlays.SortDirection.Descending);
         }
 
+        private bool usesFullServerSort => catalogue is BeatmapCatalogueSource.Official or BeatmapCatalogueSource.Server;
+
         public void Reset(SearchCategory category, bool hasQuery)
         {
             var newParameters = (category, hasQuery);
@@ -56,7 +58,7 @@ namespace osu.Game.Overlays.BeatmapListing
                 // A query/category change can leave the supported mirror tabs
                 // identical, so keep their existing geometry and bindings too.
                 var criteria = availableCriteria(category, hasQuery)
-                    .Where(c => catalogue == BeatmapCatalogueSource.Official || BeatmapCatalogueSearch.SupportsSort(catalogue, c))
+                    .Where(c => usesFullServerSort || BeatmapCatalogueSearch.SupportsSort(catalogue, c))
                     .ToArray();
                 if (!TabControl.Items.SequenceEqual(criteria))
                 {
@@ -69,7 +71,7 @@ namespace osu.Game.Overlays.BeatmapListing
 
             var nonQueryCriteria = category >= SearchCategory.Pending ? SortCriteria.Updated : SortCriteria.Ranked;
 
-            Current.Value = catalogue != BeatmapCatalogueSource.Official ? SortCriteria.Updated : hasQuery ? SortCriteria.Relevance : nonQueryCriteria;
+            Current.Value = !usesFullServerSort ? SortCriteria.Updated : hasQuery ? SortCriteria.Relevance : nonQueryCriteria;
             SortDirection.Value = Overlays.SortDirection.Descending;
 
             // if the new criteria isn't different from the previous one,
@@ -86,7 +88,7 @@ namespace osu.Game.Overlays.BeatmapListing
             yield return SortCriteria.Title;
             yield return SortCriteria.Artist;
             yield return SortCriteria.Difficulty;
-            if (catalogue != BeatmapCatalogueSource.Official || category == SearchCategory.Any || category > SearchCategory.Loved)
+            if (!usesFullServerSort || category == SearchCategory.Any || category > SearchCategory.Loved)
                 yield return SortCriteria.Updated;
             if (category < SearchCategory.Pending || category == SearchCategory.Mine)
                 yield return SortCriteria.Ranked;

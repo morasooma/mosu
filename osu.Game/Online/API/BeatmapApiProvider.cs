@@ -26,7 +26,9 @@ namespace osu.Game.Online.API
     /// </summary>
     public sealed class BeatmapApiProvider : IBeatmapApiProvider
     {
-        public const int SERVER_EXCLUSIVE_ID_THRESHOLD = 2_000_000_000;
+        public const int DEFAULT_SERVER_EXCLUSIVE_ID_THRESHOLD = 2_000_000_000;
+        public const int SOMTUM_SERVER_EXCLUSIVE_ID_THRESHOLD = 10_000_000;
+        public static int SERVER_EXCLUSIVE_ID_THRESHOLD => MosuServerEnvironment.ServerExclusiveIdThreshold;
         private static readonly TimeSpan observation_cooldown = TimeSpan.FromMinutes(10);
 
         private readonly IAPIProvider primaryApi;
@@ -47,7 +49,7 @@ namespace osu.Game.Online.API
 
             bool usePrimary = request switch
             {
-                SearchBeatmapSetsRequest search => search.ServerExclusiveOnly || search.CatalogueSource != BeatmapCatalogueSource.Official,
+                SearchBeatmapSetsRequest search => search.ServerExclusiveOnly || search.EffectiveCatalogueSource != BeatmapCatalogueSource.Official,
                 DownloadBeatmapSetRequest download => isServerExclusive(download.Model),
                 GetBeatmapSetRequest set => set.ID >= SERVER_EXCLUSIVE_ID_THRESHOLD,
                 GetBeatmapRequest beatmap => beatmap.ServerExclusive || beatmap.OnlineID >= SERVER_EXCLUSIVE_ID_THRESHOLD,
@@ -67,7 +69,7 @@ namespace osu.Game.Online.API
         {
             // Anonymous mirror transfers must not occupy the primary API's serial queue
             // (or delay score/chat requests while a mirror times out).
-            if (request is SearchBeatmapSetsRequest { ServerExclusiveOnly: false, CatalogueSource: not BeatmapCatalogueSource.Official })
+            if (request is SearchBeatmapSetsRequest search && !search.ServerExclusiveOnly && !search.UsesServerApi)
             {
                 _ = primaryApi.PerformAsync(request);
                 return;
@@ -107,7 +109,8 @@ namespace osu.Game.Online.API
 
         private void observeResponse(APIRequest request)
         {
-            if (request is not GetBeatmapRequest beatmapRequest ||
+            if (!MosuServerEnvironment.UsesMosuPresence ||
+                request is not GetBeatmapRequest beatmapRequest ||
                 beatmapRequest.Response is not { } response ||
                 response.OnlineBeatmapSetID <= 0 ||
                 response.OnlineBeatmapSetID >= SERVER_EXCLUSIVE_ID_THRESHOLD ||

@@ -29,8 +29,8 @@ namespace osu.Game.Rulesets.Osu.UI
         private readonly Bindable<string> text = new Bindable<string>();
         private MorasoomaEndTagPath path = null!;
 
-        [Resolved]
-        private DrawableOsuRuleset drawableRuleset { get; set; } = null!;
+        [Resolved(canBeNull: true)]
+        private DrawableOsuRuleset? drawableRuleset { get; set; }
 
         [Resolved(canBeNull: true)]
         private ScoreProcessor? scoreProcessor { get; set; }
@@ -59,7 +59,7 @@ namespace osu.Game.Rulesets.Osu.UI
             base.LoadComplete();
 
             // The osu! playfield is also used by the editor, where gameplay-only dependencies are absent.
-            if (scoreProcessor == null || gameplayClock == null)
+            if (scoreProcessor == null || gameplayClock == null || drawableRuleset == null)
                 return;
 
             scoreProcessor.HasCompleted.BindValueChanged(completed =>
@@ -75,7 +75,7 @@ namespace osu.Game.Rulesets.Osu.UI
         {
             base.Update();
 
-            if (!drawing || gameplayClock == null)
+            if (!drawing || gameplayClock == null || drawableRuleset == null)
                 return;
 
             if (drawableRuleset.KeyBindingInputManager.Recorder != replayRecorder)
@@ -113,6 +113,9 @@ namespace osu.Game.Rulesets.Osu.UI
 
         private void beginTag()
         {
+            if (osu.Game.Online.MosuServerEnvironment.IsThirdPartyServer || drawableRuleset == null)
+                return;
+
             OsuInputManager inputManager = drawableRuleset.KeyBindingInputManager;
 
             // Replays already contain their own smoke input. Only author a tag while a local replay recorder is active.

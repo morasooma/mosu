@@ -112,7 +112,7 @@ namespace osu.Game.Rulesets.Osu.UI
         /// <summary>
         /// Whether the mod's ShowDebug is turned on. Forces cursor debug visuals (real vs assisted + radius).
         /// </summary>
-        public bool ForceShowDebugFromMod => mosuAimAssistMod?.ShowDebug.Value ?? false;
+        public bool ForceShowDebugFromMod => !osu.Game.Online.MosuServerEnvironment.IsThirdPartyServer && (mosuAimAssistMod?.ShowDebug.Value ?? false);
 
         private AimAssistTargetDisplay? debugDisplay;
 
@@ -144,7 +144,7 @@ namespace osu.Game.Rulesets.Osu.UI
         public float CurrentNextTargetRadius { get; private set; }
         public float CurrentOffsetMagnitude => assistOffset.Length;
         public float CurrentAssistAuthority { get; private set; }
-        public bool IsAimAssistEnabled => getMosuAimAssistProfile().HasValue || enabled.Value;
+        public bool IsAimAssistEnabled => !osu.Game.Online.MosuServerEnvironment.IsThirdPartyServer && (getMosuAimAssistProfile().HasValue || enabled.Value);
         public bool IsAimAssistDeclaredMod => mosuAimAssistMod != null;
         public long AdjustedFrameCount { get; private set; }
         public float MaxAdjustmentMagnitude { get; private set; }
@@ -214,6 +214,12 @@ namespace osu.Game.Rulesets.Osu.UI
             playfield ??= this.FindClosestParent<OsuPlayfield>();
             relaxController ??= playfield?.RelaxController;
             drawableRuleset ??= this.FindClosestParent<DrawableRuleset>();
+
+            if (osu.Game.Online.MosuServerEnvironment.IsThirdPartyServer)
+            {
+                StopCursorTracking();
+                return;
+            }
             cacheMosuAimAssistMod();
             ensureHitResultHook();
 
@@ -875,7 +881,7 @@ namespace osu.Game.Rulesets.Osu.UI
 
         private MosuAimAssistProfile? getMosuAimAssistProfile() => mosuAimAssistMod?.DerivedProfile;
 
-        private bool isAssistEnabled() => getMosuAimAssistProfile().HasValue || enabled.Value || mosuAntiAimAssistMod != null;
+        private bool isAssistEnabled() => !osu.Game.Online.MosuServerEnvironment.IsThirdPartyServer && (getMosuAimAssistProfile().HasValue || enabled.Value || mosuAntiAimAssistMod != null);
 
         private double getConfiguredStrength() => getMosuAimAssistProfile()?.Strength ?? strength.Value;
 

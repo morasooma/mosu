@@ -15,5 +15,7 @@ namespace osu.Game.Online.API
         [Description("osu.direct"), global::osu.Framework.Localisation.LocalisableDescription(typeof(global::osu.Game.Localisation.ClientTranslationStrings), nameof(global::osu.Game.Localisation.ClientTranslationStrings.J3779))]
         OsuDirect,
         Hinamizawa,
+        [Description("Current server")]
+        Server,
     }
 }

@@ -7,6 +7,7 @@ using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
 using osu.Game.Beatmaps;
+using osu.Game.Extensions;
 using osu.Game.Online.Rooms;
 using osu.Game.Rulesets;
 using osu.Game.Rulesets.Mods;
@@ -263,7 +264,7 @@ namespace osu.Game.Online.API.Requests.Responses
             Accuracy = score.Accuracy,
             PP = score.PP,
             MaxCombo = score.MaxCombo,
-            RulesetID = score.RulesetID,
+            RulesetID = score.Ruleset.IsSpecialRuleset() ? score.Ruleset.CreateNormalRuleset().OnlineID : score.RulesetID,
             Passed = score.Passed,
             Mods = score.APIMods,
             Statistics = score.Statistics.Where(kvp => kvp.Value != 0).ToDictionary(),

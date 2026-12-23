@@ -225,7 +225,7 @@ namespace osu.Game.Rulesets.Osu.UI
         }
 
         private bool usesMaple => mosuRelaxMod?.Algorithm.Value == MosuRelaxAlgorithm.Maple;
-        private bool getConfiguredEnabled() => mosuRelaxMod != null || enabled.Value;
+        private bool getConfiguredEnabled() => !osu.Game.Online.MosuServerEnvironment.IsThirdPartyServer && (mosuRelaxMod != null || enabled.Value);
         private bool usesReliableProfile => mosuRelaxMod?.Preset.Value == osu.Game.Rulesets.Osu.Mods.MosuRelaxPreset.Reliable;
         private double getConfiguredBaseOffset() => mosuRelaxMod?.BaseOffset.Value ?? baseOffset.Value;
         private double getConfiguredTimingVariance() => mosuRelaxMod?.TimingVariance.Value ?? timingVariance.Value;
@@ -323,6 +323,9 @@ namespace osu.Game.Rulesets.Osu.UI
 
         private bool shouldRun()
         {
+            if (osu.Game.Online.MosuServerEnvironment.IsThirdPartyServer)
+                return false;
+
             if (!getConfiguredEnabled())
                 return false;
 

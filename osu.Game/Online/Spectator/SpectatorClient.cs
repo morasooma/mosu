@@ -14,6 +14,7 @@ using osu.Framework.Extensions;
 using osu.Framework.Graphics;
 using osu.Framework.Logging;
 using osu.Game.Beatmaps;
+using osu.Game.Extensions;
 using osu.Game.Online.API;
 using osu.Game.Online.Multiplayer;
 using osu.Game.Online.Multiplayer.MatchTypes.TagCoop;
@@ -226,7 +227,9 @@ namespace osu.Game.Online.Spectator
                 // transfer state at point of beginning play
                 currentState.BeatmapID = score.ScoreInfo.BeatmapInfo!.OnlineID;
                 currentState.BeatmapChecksum = score.ScoreInfo.BeatmapInfo.MD5Hash;
-                currentState.RulesetID = score.ScoreInfo.RulesetID;
+                currentState.RulesetID = score.ScoreInfo.Ruleset.IsSpecialRuleset()
+                    ? score.ScoreInfo.Ruleset.CreateNormalRuleset().OnlineID
+                    : score.ScoreInfo.RulesetID;
                 currentState.Mods = score.ScoreInfo.Mods.Select(m => new APIMod(m)).ToArray();
                 currentState.State = SpectatedUserState.Playing;
                 currentState.MaximumStatistics = state.ScoreProcessor.MaximumStatistics;
@@ -423,7 +426,9 @@ namespace osu.Game.Online.Spectator
                 TagCoopPlayers = currentState.TagCoopPlayers?.ToArray() ?? Array.Empty<TagCoopReplayPlayer>(),
             };
 
-            if (MosuServerEnvironment.UsesStableProtocol && pendingFrameBundles.Count > 0)
+            bool drainBeforeEnd = MosuServerEnvironment.UsesStableProtocol || MosuServerEnvironment.IsThirdPartyServer;
+
+            if (drainBeforeEnd && pendingFrameBundles.Count > 0)
             {
                 frameDrain ??= new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
                 stableEnd = finishStableAfterFrames(finalState, frameDrain.Task);
@@ -432,7 +437,7 @@ namespace osu.Game.Online.Spectator
             else
             {
                 var end = EndPlayingInternal(finalState);
-                if (MosuServerEnvironment.UsesStableProtocol)
+                if (drainBeforeEnd)
                     stableEnd = end;
                 end.FireAndForget();
             }
@@ -442,7 +447,7 @@ namespace osu.Game.Online.Spectator
 
         private async Task<bool> beginAfterStableFrames(long? token, SpectatorState state)
         {
-            if (MosuServerEnvironment.UsesStableProtocol)
+            if (MosuServerEnvironment.UsesStableProtocol || MosuServerEnvironment.IsThirdPartyServer)
             {
                 try
                 {
@@ -451,7 +456,7 @@ namespace osu.Game.Online.Spectator
                 catch (Exception e)
                 {
                     // A failed previous stream must not prevent starting a new play session.
-                    Logger.Log($"Previous stable spectator session failed to finish: {e}");
+                    Logger.Log($"Previous spectator session failed to finish: {e}");
                 }
             }
             return await BeginPlayingInternal(token, state).ConfigureAwait(false);
