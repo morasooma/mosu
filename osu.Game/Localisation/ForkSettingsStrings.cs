@@ -2529,6 +2529,8 @@ namespace osu.Game.Localisation
 
         public static LocalisableString RelaxPpSystemMosuPpPrerelease => @"2.0.0 prerelease";
 
+        public static LocalisableString RelaxPpSystemMosuPp210Hotfix => @"MosuPP 2.1.0 Hotfix";
+
         /// <summary>
         /// "Dynamic drift"
         /// </summary>
